@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Країна Мрій 🌈{% endblock %}
+
+{% block content %}
+<div class="relative bg-gradient-to-br from-white via-pink-50 via-purple-50 to-indigo-50 rounded-3xl shadow-2xl border-4 border-yellow-300 overflow-hidden">
+    <!-- Декоративні елементи -->
+    <div class="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-yellow-300/20 to-pink-300/20 rounded-br-full"></div>
+    <div class="absolute bottom-0 right-0 w-40 h-40 bg-gradient-to-tl from-purple-300/20 to-indigo-300/20 rounded-tl-full"></div>
+    <div class="absolute top-10 right-10 text-4xl">✨</div>
+    
+    <div class="relative z-10">
+        <!-- Зображення товару на всю ширину -->
+        <div class="w-full relative overflow-hidden">
+            {% if product.main_image or product.image_url %}
+                <div class="relative w-full min-h-[400px] sm:min-h-[500px] md:min-h-[600px] bg-white flex items-center justify-center">
+                    <img id="main-product-image" src="{{ product.main_image }}" alt="{{ product.name }}" loading="lazy" class="w-full max-w-full max-h-[600px] sm:max-h-[700px] md:max-h-[800px] object-contain transition-transform duration-700">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
+                    <!-- Бейдж -->
+                    <div class="absolute top-4 sm:top-6 right-4 sm:right-6 bg-gradient-to-r from-yellow-400 via-pink-400 to-purple-400 text-white px-4 sm:px-5 py-2 sm:py-3 rounded-full text-xs sm:text-sm font-bold shadow-2xl border-2 border-white z-30">
+                        ⭐ ХІТ ПРОДАЖУ
+                    </div>
+                    
+                    <!-- Кнопки перемикання фото -->
+                    {% if product.images and product.images|length > 1 %}
+                        <button id="prev-image-btn" onclick="changeImage(-1)" class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 bg-white/80 text-purple-900 p-2 sm:p-3 rounded-full shadow-xl transition-all z-30 border-2 border-yellow-300">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                            </svg>
+                        </button>
+                        <button id="next-image-btn" onclick="changeImage(1)" class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 bg-white/80 text-purple-900 p-2 sm:p-3 rounded-full shadow-xl transition-all z-30 border-2 border-yellow-300">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                        <!-- Індикатор поточного фото -->
+                        <div class="absolute top-4 sm:top-6 left-4 sm:left-6 bg-white/80 text-purple-900 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-bold shadow-xl border-2 border-yellow-300 z-30">
+                            <span id="current-image-index">1</span> / <span id="total-images">{{ product.images|length }}</span>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Галерея зображень (всі зображення включаючи головне) -->
+                    {% if product.images and product.images|length > 0 %}
+                        <div class="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 right-2 sm:right-4 flex gap-2 overflow-x-auto pb-2 z-30">
+                            {% for img in product.images %}
+                                <img src="{{ img.image_url }}" alt="{{ product.name }}" loading="lazy" 
+                                     onclick="goToImage({{ loop.index0 }})"
+                                     data-image-index="{{ loop.index0 }}"
+                                     class="thumbnail-image h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 object-contain rounded-lg border-2 {% if img.is_primary %}border-yellow-500{% else %}border-yellow-300{% endif %} cursor-pointer transition-all flex-shrink-0 bg-white">
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="w-full min-h-[400px] sm:min-h-[500px] md:min-h-[600px] bg-gradient-to-br from-pink-200 via-purple-200 to-indigo-200 flex items-center justify-center">
+                    <span class="text-6xl sm:text-8xl md:text-9xl">🎈</span>
+                </div>
+            {% endif %}
+        </div>
+        <!-- Інформація про товар -->
+        <div class="w-full p-4 sm:p-6 md:p-8 lg:p-12 bg-gradient-to-b from-white/95 to-transparent">
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-purple-900 mb-4 sm:mb-6 drop-shadow-lg text-center sm:text-left">
+                {{ product.name }}
+            </h1>
+            
+            {% if product.category_obj %}
+                <div class="flex justify-center sm:justify-start mb-4 sm:mb-6">
+                    <span class="inline-flex items-center gap-2 bg-gradient-to-r from-pink-300 via-purple-300 to-indigo-300 text-purple-900 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 rounded-full font-bold shadow-lg border-2 border-white/50">
+                        <span class="text-lg sm:text-xl">🏷️</span>
+                        <span>{{ product.category_obj.full_path }}</span>
+                    </span>
+                </div>
+            {% elif product.category %}
+                <div class="flex justify-center sm:justify-start mb-4 sm:mb-6">
+                    <span class="inline-flex items-center gap-2 bg-gradient-to-r from-pink-300 via-purple-300 to-indigo-300 text-purple-900 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 rounded-full font-bold shadow-lg border-2 border-white/50">
+                        <span class="text-lg sm:text-xl">🏷️</span>
+                        <span>{{ product.category }}</span>
+                    </span>
+                </div>
+            {% endif %}
+            
+            {% if product.description %}
+                <div class="mb-8 bg-gradient-to-r from-pink-100/50 via-purple-100/50 to-indigo-100/50 p-4 sm:p-6 rounded-2xl border-2 border-purple-200">
+                    <h2 class="text-xl sm:text-2xl font-bold text-purple-900 mb-3 flex items-center justify-center sm:justify-start gap-2">
+                        <span>📝</span>
+                        <span>Опис</span>
+                    </h2>
+                    <p class="text-purple-700 text-base sm:text-lg leading-relaxed font-medium text-center sm:text-left">{{ product.description }}</p>
+                </div>
+            {% endif %}
+            
+            {% if current_user.is_authenticated %}
+                <form id="add-to-cart-form" method="POST" action="{{ url_for('main.add_to_cart', product_id=product.id) }}" class="mt-6 sm:mt-8" data-product-id="{{ product.id }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-4 sm:mb-6 bg-gradient-to-r from-pink-100/50 via-purple-100/50 to-indigo-100/50 p-4 sm:p-5 rounded-xl sm:rounded-2xl border-2 border-purple-200">
+                        <label for="quantity" class="block text-purple-900 font-bold text-base sm:text-lg mb-3 sm:mb-4 flex items-center justify-center sm:justify-start gap-2">
+                            <span>🔢</span>
+                            <span>Кількість:</span>
+                        </label>
+                        <div class="flex items-center justify-center gap-2 sm:gap-3">
+                            <!-- Кнопка зменшення -->
+                            <button type="button" onclick="decreaseQuantity()" class="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-pink-400 to-purple-500 text-white rounded-xl sm:rounded-2xl shadow-lg transition-all border-2 border-white/50 flex items-center justify-center font-bold text-lg sm:text-xl active:scale-95">
+                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path>
+                                </svg>
+                            </button>
+                            <!-- Поле вводу -->
+                            <input type="number" name="quantity" id="quantity" value="1" min="1" 
+                                   class="w-20 sm:w-24 md:w-28 px-2 sm:px-4 py-2 sm:py-3 border-2 border-purple-300 rounded-xl sm:rounded-2xl focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-base sm:text-lg md:text-xl font-bold text-purple-900 text-center appearance-none">
+                            <!-- Кнопка збільшення -->
+                            <button type="button" onclick="increaseQuantity()" class="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-pink-400 to-purple-500 text-white rounded-xl sm:rounded-2xl shadow-lg transition-all border-2 border-white/50 flex items-center justify-center font-bold text-lg sm:text-xl active:scale-95">
+                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Контейнер для кнопки та посилання -->
+                    <div class="bg-white/80 rounded-xl sm:rounded-2xl border border-yellow-200 p-4 sm:p-5">
+                        <button type="submit" id="add-to-cart-btn" class="w-full bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold text-lg sm:text-xl shadow-lg sm:shadow-xl transition-all relative mb-4">
+                            <span id="add-to-cart-text" class="flex items-center justify-center gap-2 sm:gap-3">
+                                <!-- Сіра іконка кошика -->
+                                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                                <span>Додати до кошика</span>
+                                <!-- Жовта зірка -->
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                </svg>
+                            </span>
+                            <span id="add-to-cart-loading" class="hidden absolute inset-0 flex items-center justify-center gap-2">
+                                <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span>Додавання...</span>
+                            </span>
+                        </button>
+                        <!-- Посилання повернення -->
+                        <a href="{{ url_for('main.index') }}" class="block text-center text-purple-700 font-bold text-base sm:text-lg transition-colors flex items-center justify-center gap-2">
+                            <span>←</span>
+                            <span>Повернутися до каталогу</span>
+                        </a>
+                    </div>
+                </form>
+            {% else %}
+                <div class="bg-gradient-to-r from-yellow-100/50 via-pink-100/50 to-purple-100/50 p-4 sm:p-6 rounded-xl sm:rounded-2xl border-2 border-yellow-300 mb-4 sm:mb-6">
+                    <p class="text-purple-900 font-bold text-base sm:text-lg mb-4 text-center">🔐 Увійдіть, щоб додати товар до кошика</p>
+                </div>
+                <div class="bg-white/80 rounded-xl sm:rounded-2xl border border-yellow-200 p-4 sm:p-5">
+                    <a href="{{ url_for('auth.login') }}" class="block w-full bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold text-lg sm:text-xl text-center shadow-lg sm:shadow-xl transition-all mb-4">
+                        <span class="flex items-center justify-center gap-2 sm:gap-3">
+                            <span>🚪</span>
+                            <span>Увійти</span>
+                            <span>✨</span>
+                        </span>
+                    </a>
+                    <a href="{{ url_for('main.index') }}" class="block text-center text-purple-700 hover:text-pink-600 font-bold text-base sm:text-lg transition-colors flex items-center justify-center gap-2">
+                        <span>←</span>
+                        <span>Повернутися до каталогу</span>
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Приховуємо стандартні стрілочки в полі number */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    input[type="number"] {
+        -moz-appearance: textfield;
+    }
+</style>
+
+<script>
+    // Масив зображень товару
+    const productImages = [
+        {% if product.images and product.images|length > 0 %}
+            {% for img in product.images %}
+                "{{ img.image_url }}"{% if not loop.last %},{% endif %}
+            {% endfor %}
+        {% else %}
+            "{{ product.main_image }}"
+        {% endif %}
+    ];
+    
+    let currentImageIndex = 0;
+    
+    // Функція зміни зображення
+    function changeImage(direction) {
+        if (productImages.length <= 1) return;
+        
+        currentImageIndex += direction;
+        
+        // Зациклення
+        if (currentImageIndex < 0) {
+            currentImageIndex = productImages.length - 1;
+        } else if (currentImageIndex >= productImages.length) {
+            currentImageIndex = 0;
+        }
+        
+        updateImage();
+    }
+    
+    // Функція переходу до конкретного зображення
+    function goToImage(index) {
+        if (index >= 0 && index < productImages.length) {
+            currentImageIndex = index;
+            updateImage();
+        }
+    }
+    
+    // Оновлення відображення зображення
+    function updateImage() {
+        const mainImage = document.getElementById('main-product-image');
+        const currentIndexSpan = document.getElementById('current-image-index');
+        const thumbnails = document.querySelectorAll('.thumbnail-image');
+        
+        if (mainImage && productImages[currentImageIndex]) {
+            mainImage.src = productImages[currentImageIndex];
+        }
+        
+        if (currentIndexSpan) {
+            currentIndexSpan.textContent = currentImageIndex + 1;
+        }
+        
+        // Оновлюємо активну мініатюру
+        thumbnails.forEach((thumb, index) => {
+            if (index === currentImageIndex) {
+                thumb.classList.add('border-yellow-500', 'ring-2', 'ring-yellow-300');
+                thumb.classList.remove('border-yellow-300');
+            } else {
+                thumb.classList.remove('border-yellow-500', 'ring-2', 'ring-yellow-300');
+                thumb.classList.add('border-yellow-300');
+            }
+        });
+    }
+    
+    // Функція збільшення кількості
+    function increaseQuantity() {
+        const quantityInput = document.getElementById('quantity');
+        if (quantityInput) {
+            const currentValue = parseInt(quantityInput.value) || 1;
+            quantityInput.value = currentValue + 1;
+        }
+    }
+    
+    // Функція зменшення кількості
+    function decreaseQuantity() {
+        const quantityInput = document.getElementById('quantity');
+        if (quantityInput) {
+            const currentValue = parseInt(quantityInput.value) || 1;
+            const minValue = parseInt(quantityInput.min) || 1;
+            if (currentValue > minValue) {
+                quantityInput.value = currentValue - 1;
+            }
+        }
+    }
+    
+    // Навігація клавіатурою
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowLeft') {
+            changeImage(-1);
+        } else if (e.key === 'ArrowRight') {
+            changeImage(1);
+        }
+    });
+    
+    // Ініціалізація при завантаженні сторінки
+    document.addEventListener('DOMContentLoaded', function() {
+        // Визначаємо початковий індекс (головне зображення, якщо є, інакше перше)
+        {% if product.images and product.images|length > 0 %}
+            {% set found_primary = false %}
+            {% for img in product.images %}
+                {% if img.is_primary and not found_primary %}
+                    currentImageIndex = {{ loop.index0 }};
+                    {% set found_primary = true %}
+                {% endif %}
+            {% endfor %}
+            {% if not found_primary %}
+                currentImageIndex = 0;
+            {% endif %}
+        {% else %}
+            currentImageIndex = 0;
+        {% endif %}
+        
+        updateImage();
+        
+        // Валідація поля кількості
+        const quantityInput = document.getElementById('quantity');
+        if (quantityInput) {
+            quantityInput.addEventListener('input', function() {
+                const value = parseInt(this.value);
+                const min = parseInt(this.min) || 1;
+                if (isNaN(value) || value < min) {
+                    this.value = min;
+                }
+            });
+        }
+        
+        // Швидке додавання в кошик без переходу (AJAX)
+        const addToCartForm = document.getElementById('add-to-cart-form');
+        const addToCartBtn = document.getElementById('add-to-cart-btn');
+        const addToCartText = document.getElementById('add-to-cart-text');
+        const addToCartLoading = document.getElementById('add-to-cart-loading');
+        
+        if (addToCartForm && addToCartBtn) {
+            addToCartForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const quantityInput = document.getElementById('quantity');
+                const quantity = quantityInput ? parseInt(quantityInput.value) || 1 : 1;
+                const productId = addToCartForm.dataset.productId;
+                const csrfToken = addToCartForm.querySelector('input[name="csrf_token"]')?.value;
+                
+                if (addToCartText) addToCartText.classList.add('hidden');
+                if (addToCartLoading) addToCartLoading.classList.remove('hidden');
+                addToCartBtn.disabled = true;
+                addToCartBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                
+                fetch(`/api/cart/add/${productId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken || ''
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ quantity: quantity })
+                })
+                .then(r => r.status === 401 ? r.json().then(d => { throw new Error(d.requires_login ? 'login' : d.message); }) : r.json())
+                .then(data => {
+                    if (data.success) {
+                        if (addToCartText) addToCartText.classList.remove('hidden');
+                        if (addToCartLoading) addToCartLoading.classList.add('hidden');
+                        addToCartBtn.disabled = false;
+                        addToCartBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                        addToCartText.innerHTML = '<span class="flex items-center justify-center gap-2"><span>✅</span><span>Додано!</span></span>';
+                        addToCartBtn.classList.remove('from-yellow-400', 'via-pink-500', 'to-purple-500');
+                        addToCartBtn.classList.add('from-green-600', 'to-green-700');
+                        if (data.cart_count !== undefined) {
+                            const cartLink = document.querySelector('a[href*="/cart"]');
+                            if (cartLink) {
+                                let badge = cartLink.querySelector('span.absolute');
+                                if (!badge) {
+                                    badge = document.createElement('span');
+                                    badge.className = 'absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 bg-gradient-to-r from-red-500 via-pink-500 to-yellow-400 text-white text-xs font-bold rounded-full h-5 w-5 sm:h-6 sm:w-6 flex items-center justify-center shadow-lg border-2 border-white text-[10px] sm:text-xs';
+                                    cartLink.appendChild(badge);
+                                }
+                                badge.textContent = data.cart_count;
+                                badge.style.display = 'flex';
+                            }
+                        }
+                        if (typeof showToast === 'function') showToast(data.message, 'success');
+                        setTimeout(() => {
+                            addToCartText.innerHTML = '<svg class="w-5 h-5 sm:w-6 sm:h-6 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><span>Додати до кошика</span><svg class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>';
+                            addToCartBtn.classList.remove('from-green-600', 'to-green-700');
+                            addToCartBtn.classList.add('from-yellow-400', 'via-pink-500', 'to-purple-500');
+                        }, 2000);
+                    } else {
+                        if (addToCartText) addToCartText.classList.remove('hidden');
+                        if (addToCartLoading) addToCartLoading.classList.add('hidden');
+                        addToCartBtn.disabled = false;
+                        addToCartBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                        if (typeof showToast === 'function') showToast(data.message || 'Помилка', 'error');
+                    }
+                })
+                .catch(err => {
+                    if (addToCartText) addToCartText.classList.remove('hidden');
+                    if (addToCartLoading) addToCartLoading.classList.add('hidden');
+                    addToCartBtn.disabled = false;
+                    addToCartBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                    if (err.message === 'login') {
+                        if (typeof showToast === 'function') showToast('Увійдіть для додавання в кошик', 'warning');
+                        setTimeout(() => { window.location.href = '{{ url_for("auth.login") }}'; }, 1000);
+                    } else if (typeof showToast === 'function') {
+                        showToast('Помилка. Спробуйте ще раз.', 'error');
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}
+

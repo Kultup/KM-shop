@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#a855f7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Країна Мрій">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Країна Мрій 🌈{% endblock %}</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="{{ url_for('main.pwa_icon', size=192) }}">
+    {% block head %}{% endblock %}
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Comic+Neue:wght@300;400;700&display=swap');
+        body { 
+            font-family: 'Fredoka', 'Comic Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .transition-all { transition: all 0.3s ease; }
+        .sidebar-hidden { transform: translateX(-100%); }
+        .sidebar-overlay { display: none; }
+        .sidebar-overlay.active { display: block; }
+        @media (min-width: 1024px) {
+            .sidebar-overlay { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-100 via-purple-100 to-blue-100 min-h-screen overflow-x-hidden">
+    <!-- Шапка -->
+    <header class="bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400 shadow-lg border-b-2 sm:border-b-4 border-yellow-400 fixed top-0 left-0 right-0 z-40 h-16 sm:h-[4.5rem] md:h-20">
+        <div class="flex items-center justify-between h-full px-2 sm:px-3 md:px-4">
+            <!-- Кнопка меню для мобільних -->
+            <button id="sidebar-toggle" class="lg:hidden p-2 rounded-lg text-white transition-all">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+            
+            <!-- Логотип -->
+            <a href="{{ url_for('main.index') }}" class="text-base sm:text-xl md:text-2xl font-bold text-white transition-all flex items-center gap-1 sm:gap-2 flex-1 sm:flex-initial">
+                <span class="text-xl sm:text-2xl md:text-3xl">🎈</span>
+                <span class="hidden sm:inline">Країна Мрій 🌈</span>
+                <span class="sm:hidden">Країна Мрій 🌈</span>
+                <span class="text-xl sm:text-2xl md:text-3xl">🎁</span>
+            </a>
+            
+            <!-- Користувач та кошик -->
+            <div class="flex items-center space-x-1 sm:space-x-2 md:space-x-3">
+                {% if current_user.is_authenticated %}
+                    <!-- Кошик -->
+                    <a href="{{ url_for('main.cart') }}" class="relative p-1.5 sm:p-2 text-white rounded-xl transition-all group">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        {% if cart_count > 0 %}
+                            <span class="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 bg-gradient-to-r from-red-500 via-pink-500 to-yellow-400 text-white text-xs font-bold rounded-full h-5 w-5 sm:h-6 sm:w-6 flex items-center justify-center shadow-lg border-2 border-white text-[10px] sm:text-xs">
+                                {{ cart_count }}
+                            </span>
+                        {% endif %}
+                    </a>
+                    
+                    <span class="hidden md:inline text-white text-sm font-medium">Привіт, {{ current_user.username }}! 👋</span>
+                    <a href="{{ url_for('auth.logout') }}" class="bg-red-500 text-white px-2 py-1.5 sm:px-3 sm:py-2 md:px-4 md:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all shadow-lg">
+                        <span class="hidden sm:inline">Вийти</span>
+                        <span class="sm:hidden">✕</span>
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="text-white px-2 py-1.5 sm:px-3 sm:py-2 md:px-4 md:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all">
+                        <span class="hidden sm:inline">Увійти</span>
+                        <span class="sm:hidden">→</span>
+                    </a>
+                    <a href="{{ url_for('auth.register') }}" class="bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white px-2 py-1.5 sm:px-3 sm:py-2 md:px-4 md:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold shadow-lg transition-all">
+                        <span class="hidden md:inline">Реєстрація 🎉</span>
+                        <span class="md:hidden">🎉</span>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Overlay для мобільних -->
+    <div id="sidebar-overlay" class="sidebar-overlay fixed inset-0 bg-black bg-opacity-60 z-30 lg:hidden"></div>
+
+    <!-- Бокове меню -->
+    <aside id="sidebar" class="fixed top-16 sm:top-[4.5rem] md:top-20 left-0 h-[calc(100vh-4rem)] sm:h-[calc(100vh-4.5rem)] md:h-[calc(100vh-5rem)] w-56 sm:w-64 bg-gradient-to-b from-pink-200 via-purple-200 to-indigo-200 shadow-2xl border-r-2 sm:border-r-4 border-yellow-400 z-30 transition-transform duration-300 ease-in-out sidebar-hidden lg:translate-x-0">
+        <nav class="h-full overflow-y-auto py-6">
+            <div class="px-4 space-y-1">
+                <!-- Головні посилання -->
+                <a href="{{ url_for('main.index') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                    <span class="text-2xl mr-3">🏠</span>
+                    <span class="font-bold text-lg">Каталог</span>
+                </a>
+                
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('main.cart') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                        <span class="text-2xl mr-3">🛒</span>
+                        <span class="font-bold text-lg">Кошик</span>
+                    </a>
+                    
+                    <a href="{{ url_for('main.orders') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                        <span class="text-2xl mr-3">📦</span>
+                        <span class="font-bold text-lg">Мої замовлення</span>
+                    </a>
+                    
+                    <a href="{{ url_for('auth.profile') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                        <span class="text-2xl mr-3">👤</span>
+                        <span class="font-bold text-lg">Профіль</span>
+                    </a>
+                {% endif %}
+                
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                    <div class="pt-4 mt-4 border-t-4 border-yellow-400">
+                        <p class="px-4 text-sm font-bold text-purple-900 uppercase tracking-wider mb-3">🎯 Адмін-панель</p>
+                        
+                        <a href="{{ url_for('admin.dashboard') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">📊</span>
+                            <span class="font-bold text-lg">Панель управління</span>
+                        </a>
+                        
+                        <a href="{{ url_for('admin.products') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">🎁</span>
+                            <span class="font-bold text-lg">Товари</span>
+                        </a>
+                        
+                        <a href="{{ url_for('admin.categories') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">🏷️</span>
+                            <span class="font-bold text-lg">Категорії</span>
+                        </a>
+                        
+                        <a href="{{ url_for('admin.orders') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">📋</span>
+                            <span class="font-bold text-lg">Замовлення</span>
+                        </a>
+                        
+                        <a href="{{ url_for('admin.users') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">👥</span>
+                            <span class="font-bold text-lg">Користувачі</span>
+                        </a>
+                        
+                        <a href="{{ url_for('admin.telegram_settings') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">📱</span>
+                            <span class="font-bold text-lg">Telegram</span>
+                        </a>
+
+                        <a href="{{ url_for('admin.view_logs') }}" class="flex items-center px-4 py-3 text-purple-800 rounded-xl transition-all group shadow-md">
+                            <span class="text-2xl mr-3">📜</span>
+                            <span class="font-bold text-lg">Журнал аудиту</span>
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Контент з відступом для бокового меню -->
+    <div class="flex pt-16 sm:pt-[4.5rem] md:pt-20">
+        <!-- Простір для бокового меню на десктопі -->
+        <div class="hidden lg:block w-64 flex-shrink-0"></div>
+        
+        <!-- Основний контент -->
+        <div class="flex-1 min-w-0 overflow-x-auto">
+            <!-- Toast контейнер -->
+            <div id="toast-container" class="fixed top-20 sm:top-24 md:top-28 right-4 sm:right-6 md:right-8 z-50 space-y-2 sm:space-y-3 max-w-sm w-full" data-flash-messages="{{ get_flashed_messages(with_categories=true) | tojson }}"></div>
+            
+            <!-- Контент -->
+            <main class="w-full min-w-0 mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 md:py-8 {% block main_class %}max-w-7xl{% endblock %}">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+
+    <!-- JavaScript для бокового меню -->
+    <script>
+        // Визначаємо URL з сервера
+        const getIndexUrl = '{{ url_for("main.index") }}';
+        const getCartUrl = '{{ url_for("main.cart") }}';
+        const getApiCartUrl = '{{ url_for("main.get_cart") }}';
+        const getSyncCartUrl = '{{ url_for("main.sync_cart") }}';
+        const getOrdersUrl = '{{ url_for("main.orders") }}';
+        const getProfileUrl = '{{ url_for("auth.profile") }}';
+        const getDashboardUrl = '{{ url_for("admin.dashboard") }}';
+        const getProductsUrl = '{{ url_for("admin.products") }}';
+        const getCategoriesUrl = '{{ url_for("admin.categories") }}';
+        const getOrdersAdminUrl = '{{ url_for("admin.orders") }}';
+        const getUsersUrl = '{{ url_for("admin.users") }}';
+        const getTelegramSettingsUrl = '{{ url_for("admin.telegram_settings") }}';
+        const getLogoutUrl = '{{ url_for("auth.logout") }}';
+        const getLoginUrl = '{{ url_for("auth.login") }}';
+        const getRegisterUrl = '{{ url_for("auth.register") }}';
+
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('sidebar-hidden');
+            sidebarOverlay.classList.toggle('active');
+        }
+
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', toggleSidebar);
+        }
+
+        if (sidebarOverlay) {
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+        }
+
+        // Закриваємо меню при кліку на посилання на мобільних
+        if (window.innerWidth < 1024) {
+            const sidebarLinks = sidebar.querySelectorAll('a');
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    sidebar.classList.add('sidebar-hidden');
+                    sidebarOverlay.classList.remove('active');
+                });
+            });
+        }
+
+        // Оновлюємо при зміні розміру вікна
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                sidebar.classList.remove('sidebar-hidden');
+                if (sidebarOverlay) sidebarOverlay.classList.remove('active');
+            } else {
+                if (!sidebar.classList.contains('sidebar-hidden')) {
+                    sidebar.classList.add('sidebar-hidden');
+                }
+                if (sidebarOverlay) sidebarOverlay.classList.remove('active');
+            }
+        });
+        
+        // Перевіряємо початковий стан при завантаженні
+        if (window.innerWidth >= 1024) {
+            sidebar.classList.remove('sidebar-hidden');
+        }
+        
+        // Реєстрація Service Worker для PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+            });
+        }
+        
+        // Модальне вікно для підтвердження
+        function showConfirmModal(message, callback) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 transform transition-all">
+                    <div class="text-center">
+                        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                            <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Підтвердження</h3>
+                        <p class="text-sm text-gray-600 mb-6">${message}</p>
+                        <div class="flex gap-3 justify-center">
+                            <button id="confirm-cancel" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors">
+                                Скасувати
+                            </button>
+                            <button id="confirm-ok" class="px-4 py-2 bg-red-600 text-white rounded-lg font-medium transition-colors">
+                                Підтвердити
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            const cancelBtn = modal.querySelector('#confirm-cancel');
+            const okBtn = modal.querySelector('#confirm-ok');
+            
+            cancelBtn.addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+            
+            okBtn.addEventListener('click', () => {
+                document.body.removeChild(modal);
+                if (callback) callback();
+            });
+            
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                }
+            });
+        }
+        
+        // Замінюємо всі confirm() на модальні вікна
+        document.addEventListener('click', (e) => {
+            const deleteBtn = e.target.closest('button[onclick*="confirm"]');
+            if (deleteBtn && deleteBtn.onclick) {
+                const onclickStr = deleteBtn.getAttribute('onclick');
+                if (onclickStr && onclickStr.includes('confirm')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // Отримуємо повідомлення з onclick
+                    const messageMatch = onclickStr.match(/confirm\(['"]([^'"]+)['"]\)/);
+                    const message = messageMatch ? messageMatch[1] : 'Ви впевнені?';
+                    
+                    // Отримуємо форму
+                    const form = deleteBtn.closest('form');
+                    
+                    showConfirmModal(message, () => {
+                        if (form) {
+                            form.submit();
+                        }
+                    });
+                }
+            }
+        });
+        
+        // Збереження кошика між сесіями
+        const CartManager = {
+            // Зберегти кошик в localStorage
+            saveCart: function(cartItems) {
+                try {
+                    const cartData = cartItems.map(item => ({
+                        product_id: item.product_id || item.id,
+                        quantity: item.quantity || 1
+                    }));
+                    localStorage.setItem('cart', JSON.stringify(cartData));
+                } catch (e) {
+                    console.error('Помилка збереження кошика:', e);
+                }
+            },
+            
+            // Завантажити кошик з localStorage
+            loadCart: function() {
+                try {
+                    const cartData = localStorage.getItem('cart');
+                    return cartData ? JSON.parse(cartData) : [];
+                } catch (e) {
+                    console.error('Помилка завантаження кошика:', e);
+                    return [];
+                }
+            },
+            
+            // Очистити кошик в localStorage
+            clearCart: function() {
+                try {
+                    localStorage.removeItem('cart');
+                } catch (e) {
+                    console.error('Помилка очищення кошика:', e);
+                }
+            },
+            
+            // Синхронізувати кошик з сервером (після авторизації)
+            syncCart: function() {
+                const cartItems = this.loadCart();
+                if (cartItems.length === 0) {
+                    return;
+                }
+                
+                fetch(getSyncCartUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ cart: cartItems })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Очищаємо localStorage після успішної синхронізації
+                        this.clearCart();
+                        // Оновлюємо сторінку для відображення оновленого кошика
+                        if (window.location.pathname.includes('/cart')) {
+                            window.location.reload();
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Помилка синхронізації кошика:', error);
+                });
+            }
+        };
+        
+        // Синхронізація кошика після авторизації
+        document.addEventListener('DOMContentLoaded', function() {
+            // Перевіряємо параметри в URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const cartCleared = urlParams.get('cart_cleared');
+            const justDeleted = urlParams.get('deleted');
+            
+            // 1. Очищуємо localStorage після оформлення замовлення
+            if (cartCleared) {
+                CartManager.clearCart();
+                // Видаляємо параметр з URL
+                const url = new URL(window.location);
+                url.searchParams.delete('cart_cleared');
+                window.history.replaceState({}, '', url);
+            }
+            
+            // 2. Якщо було видалення товару, просто оновлюємо localStorage з сервера
+            if (justDeleted) {
+                fetch(getApiCartUrl)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.cart) {
+                            CartManager.saveCart(data.cart);
+                        }
+                        // Видаляємо параметр deleted з URL
+                        const url = new URL(window.location);
+                        url.searchParams.delete('deleted');
+                        window.history.replaceState({}, '', url);
+                    })
+                    .catch(error => console.error('Помилка завантаження кошика:', error));
+            } 
+            // 3. Якщо не було очищення після замовлення, синхронізуємо або завантажуємо кошик
+            else if (!cartCleared) {
+                const savedCart = CartManager.loadCart();
+                if (savedCart.length > 0) {
+                    CartManager.syncCart();
+                } else {
+                    // Зберігаємо поточний кошик з сервера в localStorage
+                    fetch(getApiCartUrl)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.cart && data.cart.length > 0) {
+                                CartManager.saveCart(data.cart);
+                            }
+                        })
+                        .catch(error => console.error('Помилка завантаження кошика:', error));
+                }
+            }
+        });
+        
+        // Зберігаємо кошик після операцій з кошиком (тільки для додавання/оновлення)
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (form && form.action && (form.action.includes('/cart/add/') || form.action.includes('/cart/update/'))) {
+                setTimeout(() => {
+                    fetch(getApiCartUrl)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.cart) {
+                                CartManager.saveCart(data.cart);
+                            }
+                        })
+                        .catch(error => console.error('Помилка оновлення кошика:', error));
+                }, 1000);
+            }
+        });
+        
+        // Toast-повідомлення
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toast-container');
+            if (!toastContainer) return;
+            
+            const toast = document.createElement('div');
+            const typeConfig = {
+                'success': { bg: 'bg-green-500', icon: '✅', border: 'border-green-600' },
+                'error': { bg: 'bg-red-500', icon: '❌', border: 'border-red-600' },
+                'warning': { bg: 'bg-yellow-500', icon: '⚠️', border: 'border-yellow-600' },
+                'info': { bg: 'bg-blue-500', icon: 'ℹ️', border: 'border-blue-600' }
+            };
+            
+            const config = typeConfig[type] || typeConfig['info'];
+            
+            toast.className = `${config.bg} ${config.border} border-2 text-white px-4 py-3 rounded-xl shadow-2xl transform transition-all duration-300 ease-in-out translate-x-full opacity-0 flex items-center gap-3 min-w-[280px] max-w-sm`;
+            toast.innerHTML = `
+                <span class="text-xl flex-shrink-0">${config.icon}</span>
+                <span class="flex-1 text-sm sm:text-base font-medium">${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-white flex-shrink-0 text-lg font-bold">×</button>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Анімація появи
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+                toast.classList.add('translate-x-0', 'opacity-100');
+            }, 10);
+            
+            // Автоматичне видалення через 5 секунд
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => {
+                    if (toast.parentElement) {
+                        toast.remove();
+                    }
+                }, 300);
+            }, 5000);
+        }
+        
+        // Показуємо flash-повідомлення як toast
+        const toastContainer = document.getElementById('toast-container');
+        if (toastContainer) {
+            const rawFlash = toastContainer.getAttribute('data-flash-messages');
+            let flashMessages = [];
+            try {
+                if (rawFlash && rawFlash !== 'null' && rawFlash !== '[]' && rawFlash.trim() !== "") {
+                    flashMessages = JSON.parse(rawFlash);
+                }
+            } catch (e) {
+                console.warn('Flash messages parity error:', e);
+            }
+            
+            if (flashMessages && flashMessages.length > 0) {
+                document.addEventListener('DOMContentLoaded', function() {
+                    flashMessages.forEach(([category, message]) => {
+                        showToast(message, category);
+                    });
+                });
+            }
+        }
+    </script>
+</body>
+</html>
+

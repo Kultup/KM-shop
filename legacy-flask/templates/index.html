@@ -1,0 +1,564 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог товарів - Країна Мрій 🌈{% endblock %}
+
+{% block content %}
+<div class="mb-4 sm:mb-6 px-2 sm:px-0">
+    <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-purple-900 mb-4 sm:mb-6 text-center drop-shadow-lg">🎨 Каталог іграшок 🎨</h1>
+    
+    <!-- Категорії -->
+    {% if categories %}
+        <div class="bg-gradient-to-r from-pink-200 via-purple-200 to-indigo-200 p-3 sm:p-4 md:p-6 rounded-xl sm:rounded-2xl shadow-xl border-2 sm:border-4 border-yellow-400 mb-4 sm:mb-6">
+            <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-purple-900 mb-3 sm:mb-4 text-center">🏷️ Категорії товарів</h2>
+            <div class="flex flex-wrap gap-2 sm:gap-3 justify-center">
+                <a href="{{ url_for('main.index') }}" 
+                   class="px-4 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl font-bold text-sm sm:text-base transition-all shadow-md {% if not current_category_id %}bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white border-2 border-white{% else %}bg-white text-purple-900 border-2 border-purple-300{% endif %}">
+                    Всі товари
+                </a>
+                {% for cat in categories %}
+                    <a href="{{ url_for('main.index', category=cat.id) }}" 
+                       class="px-4 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl font-bold text-sm sm:text-base transition-all shadow-md {% if cat.id == current_category_id %}bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white border-2 border-white{% else %}bg-white text-purple-900 border-2 border-purple-300{% endif %}">
+                        {{ cat.name }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    
+    <!-- Пошук та фільтри -->
+    <div class="bg-gradient-to-r from-pink-200 via-purple-200 to-indigo-200 p-3 sm:p-4 md:p-6 rounded-xl sm:rounded-2xl shadow-xl border-2 sm:border-4 border-yellow-400 mb-4 sm:mb-6">
+        <form method="GET" class="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <input type="text" name="search" value="{{ search }}" placeholder="🔍 Пошук іграшок..." 
+                   class="w-full sm:flex-1 px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-purple-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all text-base sm:text-lg font-medium">
+            
+            <select name="category" class="w-full sm:w-auto px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-purple-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all text-base sm:text-lg font-medium">
+                <option value="">Всі категорії</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if cat.id == current_category_id %}selected{% endif %}>{{ cat.full_path }}</option>
+                    {% for child in cat.children %}
+                        <option value="{{ child.id }}" {% if child.id == current_category_id %}selected{% endif %}>&nbsp;&nbsp;{{ child.full_path }}</option>
+                    {% endfor %}
+                {% endfor %}
+            </select>
+            
+            <select name="sort" class="w-full sm:w-auto px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-purple-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all text-base sm:text-lg font-medium">
+                <option value="category" {% if sort_by == 'category' %}selected{% endif %}>🏷️ По категоріях</option>
+                <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>🆕 Новинки</option>
+                <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>А-Я</option>
+                <option value="name_desc" {% if sort_by == 'name_desc' %}selected{% endif %}>Я-А</option>
+            </select>
+            
+            <div class="flex gap-2 sm:gap-4">
+                <button type="submit" class="flex-1 sm:flex-initial bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg sm:rounded-xl shadow-lg transition-all font-bold text-base sm:text-lg">
+                    <span class="hidden sm:inline">🔍 Шукати</span>
+                    <span class="sm:hidden">🔍</span>
+                </button>
+                {% if search or current_category_id or sort_by != 'category' %}
+                    <a href="{{ url_for('main.index') }}" class="flex-1 sm:flex-initial bg-gradient-to-r from-gray-400 to-gray-600 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg sm:rounded-xl shadow-lg transition-all font-bold text-base sm:text-lg text-center">
+                        <span class="hidden sm:inline">🔄 Скинути</span>
+                        <span class="sm:hidden">🔄</span>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Сітка товарів -->
+{% if products.items %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 px-2 sm:px-0">
+        {% for product in products.items %}
+            <a href="{% if product.is_active %}{{ url_for('main.product_detail', product_id=product.id) }}{% else %}#{% endif %}" 
+               class="group relative bg-gradient-to-br from-white via-pink-50 via-purple-50 to-indigo-50 rounded-2xl sm:rounded-3xl shadow-xl sm:shadow-2xl border-2 sm:border-4 border-yellow-300 overflow-hidden {% if not product.is_active %}opacity-50 grayscale cursor-not-allowed{% else %}cursor-pointer{% endif %} block">
+                <!-- Декоративні елементи -->
+                <div class="absolute top-0 left-0 w-12 h-12 sm:w-20 sm:h-20 bg-gradient-to-br from-yellow-300/30 to-pink-300/30 rounded-br-full -z-0"></div>
+                <div class="absolute bottom-0 right-0 w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-tl from-purple-300/30 to-indigo-300/30 rounded-tl-full -z-0"></div>
+                
+                {% set image_urls = product.image_urls %}
+                {% if image_urls %}
+                    {% set has_multiple_images = image_urls|length > 1 %}
+                    <div class="relative overflow-hidden rounded-t-xl sm:rounded-t-2xl product-card-slider focus:outline-none bg-white flex items-center justify-center"
+                         data-product-images='{{ image_urls | tojson | safe }}'
+                         data-product-name="{{ product.name }}"
+                         {% if has_multiple_images %}tabindex="0"{% endif %}
+                         role="region"
+                         aria-roledescription="карусель"
+                         aria-label="Галерея фотографій {{ product.name }}"
+                         aria-live="polite"
+                         style="min-height: 192px;">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-10 pointer-events-none"></div>
+                        <img src="{{ image_urls[0] }}" alt="{{ product.name }}" loading="lazy" decoding="async"
+                             class="w-full max-h-48 sm:max-h-56 md:max-h-64 object-contain product-card-photo transition-opacity duration-500 ease-out opacity-100"
+                             data-role="product-image"
+                             data-current-index="0"
+                             draggable="false">
+                        <!-- Бейдж новинки -->
+                        <div class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-gradient-to-r from-yellow-400 via-pink-400 to-purple-400 text-white px-2 py-1 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-bold shadow-lg sm:shadow-xl border-2 border-white z-30">
+                            ⭐ НОВИНКА
+                        </div>
+                        <!-- Декоративна зірка -->
+                        <div class="absolute top-2 left-2 sm:top-3 sm:left-3 text-xl sm:text-3xl z-30">✨</div>
+                        {% if has_multiple_images %}
+                            <button type="button"
+                                    class="product-card-nav absolute top-1/2 left-2 sm:left-3 -translate-y-1/2 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/80 text-purple-700 shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-400 z-40 transition"
+                                    data-action="prev"
+                                    aria-label="Попереднє фото"
+                                    onclick="event.stopPropagation();">
+                                <svg class="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+                            <button type="button"
+                                    class="product-card-nav absolute top-1/2 right-2 sm:right-3 -translate-y-1/2 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/80 text-purple-700 shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-400 z-40 transition"
+                                    data-action="next"
+                                    aria-label="Наступне фото"
+                                    onclick="event.stopPropagation();">
+                                <svg class="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+                            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-40" onclick="event.stopPropagation();">
+                                {% for url in image_urls %}
+                                    <button type="button"
+                                            class="product-card-dot w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-white/60 transition duration-200 ease-out transform {% if loop.first %}bg-white opacity-100 scale-110 ring-2 ring-pink-400{% else %}bg-white/40 opacity-80{% endif %}"
+                                            data-role="product-dot"
+                                            data-index="{{ loop.index0 }}"
+                                            aria-label="Показати фото {{ loop.index }}"></button>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="w-full h-48 sm:h-56 md:h-64 bg-gradient-to-br from-pink-200 via-purple-200 to-indigo-200 flex items-center justify-center relative overflow-hidden rounded-t-xl sm:rounded-t-2xl">
+                        <span class="text-6xl sm:text-8xl">🎈</span>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent"></div>
+                    </div>
+                {% endif %}
+                
+                <div class="p-4 sm:p-5 md:p-6 relative z-10 bg-gradient-to-b from-white/95 to-transparent flex flex-col overflow-hidden">
+                    <h3 class="text-lg sm:text-xl md:text-2xl font-bold text-purple-900 mb-2 sm:mb-3 transition-colors drop-shadow-md line-clamp-2 overflow-hidden text-ellipsis break-words h-[3.5rem] sm:h-[4rem] flex items-start">
+                        <span class="line-clamp-2">{{ product.name }}</span>
+                    </h3>
+                    <div class="h-[2.5rem] sm:h-[3rem] mb-3 sm:mb-4 flex-shrink-0">
+                        {% if product.description %}
+                            <p class="text-purple-700 text-xs sm:text-sm line-clamp-2 leading-relaxed font-medium overflow-hidden break-words">
+                                {{ product.description }}
+                            </p>
+                        {% else %}
+                            <p class="text-purple-700 text-xs sm:text-sm line-clamp-2 leading-relaxed font-medium opacity-0 pointer-events-none">
+                                &nbsp;
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div class="mt-auto">
+                        {% if product.is_active %}
+                            {% if current_user.is_authenticated %}
+                                <button onclick="quickAddToCart({{ product.id }}, event)" 
+                                        class="w-full h-12 sm:h-14 bg-gradient-to-r from-green-500 to-emerald-600 text-white text-center rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl transition-all font-bold text-sm sm:text-base border-2 border-white/50 quick-add-btn relative z-20 flex items-center justify-center">
+                                    <span class="flex items-center justify-center gap-1 sm:gap-2">
+                                        <span>🛒</span>
+                                        <span class="hidden sm:inline">Додати до кошика</span>
+                                        <span class="sm:hidden">Додати</span>
+                                    </span>
+                                </button>
+                            {% endif %}
+                        {% else %}
+                            <div class="block w-full h-12 sm:h-14 bg-gradient-to-r from-gray-400 via-gray-500 to-gray-600 text-white text-center rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl font-bold text-sm sm:text-base border-2 border-white/50 cursor-not-allowed opacity-75 flex items-center justify-center">
+                                <span class="flex items-center justify-center gap-1 sm:gap-2">
+                                    <span>❌</span>
+                                    <span class="hidden sm:inline">Немає в наявності</span>
+                                    <span class="sm:hidden">Немає</span>
+                                </span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+
+    <!-- Пагінація -->
+    {% if products.pages > 1 %}
+        <div class="mt-6 sm:mt-8 px-2 sm:px-0 flex justify-center overflow-x-auto">
+            <nav class="flex space-x-1 sm:space-x-2">
+                {% if products.has_prev %}
+                    <a href="{{ url_for('main.index', page=products.prev_num, search=search, category=current_category_id, sort=sort_by) }}" 
+                       class="px-3 py-2 sm:px-4 sm:py-3 md:px-5 md:py-3 bg-gradient-to-r from-pink-300 to-purple-300 border-2 border-yellow-400 rounded-lg sm:rounded-xl transition-all font-bold text-purple-900 text-sm sm:text-base shadow-lg whitespace-nowrap">
+                        <span class="hidden sm:inline">← Попередня</span>
+                        <span class="sm:hidden">←</span>
+                    </a>
+                {% endif %}
+                
+                {% for page_num in products.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == products.page %}
+                            <span class="px-3 py-2 sm:px-4 sm:py-3 md:px-5 md:py-3 bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white rounded-lg sm:rounded-xl shadow-lg sm:shadow-xl font-bold text-sm sm:text-base md:text-lg whitespace-nowrap">{{ page_num }}</span>
+                        {% else %}
+                            <a href="{{ url_for('main.index', page=page_num, search=search, category=current_category_id, sort=sort_by) }}" 
+                               class="px-3 py-2 sm:px-4 sm:py-3 md:px-5 md:py-3 bg-gradient-to-r from-pink-200 to-purple-200 border-2 border-yellow-400 rounded-lg sm:rounded-xl transition-all font-bold text-purple-900 text-sm sm:text-base shadow-lg whitespace-nowrap">
+                                {{ page_num }}
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <span class="px-2 py-2 sm:px-4 sm:py-2 text-sm sm:text-base">...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if products.has_next %}
+                    <a href="{{ url_for('main.index', page=products.next_num, search=search, category=current_category_id, sort=sort_by) }}" 
+                       class="px-3 py-2 sm:px-4 sm:py-3 md:px-5 md:py-3 bg-gradient-to-r from-pink-300 to-purple-300 border-2 border-yellow-400 rounded-lg sm:rounded-xl transition-all font-bold text-purple-900 text-sm sm:text-base shadow-lg whitespace-nowrap">
+                        <span class="hidden sm:inline">Наступна →</span>
+                        <span class="sm:hidden">→</span>
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="bg-gradient-to-br from-pink-200 via-purple-200 to-indigo-200 p-6 sm:p-8 md:p-10 rounded-xl sm:rounded-2xl shadow-xl border-2 sm:border-4 border-yellow-400 text-center mx-2 sm:mx-0">
+        <p class="text-purple-900 text-xl sm:text-2xl font-bold mb-3 sm:mb-4">🎈 Товарів не знайдено 🎈</p>
+        <p class="text-purple-700 text-base sm:text-lg mb-4 sm:mb-6">Спробуйте інші ключові слова або перегляньте всі товари!</p>
+        <a href="{{ url_for('main.index') }}" class="inline-block bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white px-6 sm:px-8 py-3 sm:py-4 rounded-xl shadow-lg transition-all font-bold text-base sm:text-lg">
+            🎯 Переглянути всі товари
+        </a>
+    </div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const sliders = document.querySelectorAll('.product-card-slider');
+    const ACTIVE_DOT_CLASSES = ['bg-white', 'opacity-100', 'scale-110', 'ring-2', 'ring-pink-400'];
+    const INACTIVE_DOT_CLASSES = ['bg-white/40', 'opacity-80'];
+
+    const resolveUrl = (value) => {
+        try {
+            return new URL(value, window.location.origin).href;
+        } catch (error) {
+            return value;
+        }
+    };
+
+    sliders.forEach((slider) => {
+        let images;
+        try {
+            images = JSON.parse(slider.getAttribute('data-product-images') || '[]');
+        } catch (error) {
+            images = [];
+        }
+
+        if (!images.length) {
+            return;
+        }
+
+        const imageEl = slider.querySelector('[data-role="product-image"]');
+        if (!imageEl) {
+            return;
+        }
+
+        const dots = Array.from(slider.querySelectorAll('[data-role="product-dot"]'));
+        const hasMultipleImages = images.length > 1;
+        const productName = slider.getAttribute('data-product-name') || imageEl.getAttribute('alt') || 'товару';
+
+        let currentIndex = Number.parseInt(imageEl.dataset.currentIndex || '0', 10) || 0;
+        let isTransitioning = false;
+        let touchStartX = null;
+        let touchStartY = null;
+        let touchStartTime = 0;
+
+        const setActiveDot = () => {
+            if (!dots.length) {
+                return;
+            }
+            dots.forEach((dot, index) => {
+                if (index === currentIndex) {
+                    dot.classList.add(...ACTIVE_DOT_CLASSES);
+                    dot.classList.remove(...INACTIVE_DOT_CLASSES);
+                    dot.setAttribute('aria-current', 'true');
+                } else {
+                    dot.classList.remove(...ACTIVE_DOT_CLASSES);
+                    dot.classList.add(...INACTIVE_DOT_CLASSES);
+                    dot.removeAttribute('aria-current');
+                }
+            });
+        };
+
+        const updateAriaLabel = () => {
+            if (hasMultipleImages) {
+                slider.setAttribute(
+                    'aria-label',
+                    `Галерея фотографій ${productName} — зображення ${currentIndex + 1} з ${images.length}`
+                );
+            }
+            slider.setAttribute('data-current-index', String(currentIndex));
+            slider.setAttribute('data-total-slides', String(images.length));
+        };
+
+        const switchTo = (index, options = {}) => {
+            if (!images.length) {
+                return;
+            }
+
+            const normalizedIndex = ((index % images.length) + images.length) % images.length;
+            if (!options.force && (normalizedIndex === currentIndex || isTransitioning)) {
+                return;
+            }
+
+            currentIndex = normalizedIndex;
+            imageEl.dataset.currentIndex = String(currentIndex);
+            updateAriaLabel();
+            setActiveDot();
+
+            if (!hasMultipleImages && !options.force) {
+                return;
+            }
+
+            isTransitioning = true;
+            imageEl.classList.remove('opacity-100');
+            imageEl.classList.add('opacity-0');
+
+            const nextSrc = images[currentIndex];
+            const currentSrc = resolveUrl(imageEl.getAttribute('src') || '');
+            const targetSrc = resolveUrl(nextSrc);
+
+            if (currentSrc === targetSrc) {
+                requestAnimationFrame(() => {
+                    imageEl.classList.remove('opacity-0');
+                    imageEl.classList.add('opacity-100');
+                    isTransitioning = false;
+                });
+                return;
+            }
+
+            imageEl.src = nextSrc;
+        };
+
+        imageEl.addEventListener('load', () => {
+            requestAnimationFrame(() => {
+                imageEl.classList.remove('opacity-0');
+                imageEl.classList.add('opacity-100');
+                isTransitioning = false;
+            });
+        });
+
+        imageEl.addEventListener('error', () => {
+            imageEl.classList.remove('opacity-0');
+            imageEl.classList.add('opacity-100');
+            isTransitioning = false;
+        });
+
+        if (imageEl.complete) {
+            requestAnimationFrame(() => {
+                imageEl.classList.remove('opacity-0');
+                imageEl.classList.add('opacity-100');
+            });
+        }
+
+        const prevBtn = slider.querySelector('[data-action="prev"]');
+        const nextBtn = slider.querySelector('[data-action="next"]');
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                switchTo(currentIndex - 1, { force: true });
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                switchTo(currentIndex + 1, { force: true });
+            });
+        }
+
+        dots.forEach((dot) => {
+            dot.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                const dotIndex = Number.parseInt(dot.getAttribute('data-index') || '-1', 10);
+                if (!Number.isNaN(dotIndex)) {
+                    switchTo(dotIndex, { force: true });
+                }
+            });
+        });
+
+        slider.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault();
+                if (event.key === 'ArrowLeft') {
+                    switchTo(currentIndex - 1, { force: true });
+                } else {
+                    switchTo(currentIndex + 1, { force: true });
+                }
+            }
+        });
+
+        slider.addEventListener('touchstart', (event) => {
+            if (!hasMultipleImages) {
+                return;
+            }
+            const touch = event.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            touchStartTime = performance.now();
+        }, { passive: true });
+
+        slider.addEventListener('touchmove', (event) => {
+            if (touchStartX === null || touchStartY === null) {
+                return;
+            }
+            const touch = event.touches[0];
+            const deltaX = touch.clientX - touchStartX;
+            const deltaY = touch.clientY - touchStartY;
+
+            if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+                event.preventDefault();
+            }
+        }, { passive: false });
+
+        const finishTouch = () => {
+            touchStartX = null;
+            touchStartY = null;
+            touchStartTime = 0;
+        };
+
+        slider.addEventListener('touchend', (event) => {
+            if (touchStartX === null || touchStartY === null) {
+                finishTouch();
+                return;
+            }
+
+            const touch = event.changedTouches[0];
+            const deltaX = touch.clientX - touchStartX;
+            const deltaTime = performance.now() - touchStartTime;
+
+            const SWIPE_DISTANCE = 40;
+            const SWIPE_DURATION = 600;
+
+            if (Math.abs(deltaX) > SWIPE_DISTANCE && deltaTime < SWIPE_DURATION) {
+                if (deltaX < 0) {
+                    switchTo(currentIndex + 1, { force: true });
+                } else {
+                    switchTo(currentIndex - 1, { force: true });
+                }
+            }
+
+            finishTouch();
+        }, { passive: true });
+
+        slider.addEventListener('touchcancel', finishTouch, { passive: true });
+
+        updateAriaLabel();
+        setActiveDot();
+    });
+});
+</script>
+
+<script>
+// Функція швидкого додавання до кошика (глобальна, щоб була доступна для onclick)
+function quickAddToCart(productId, event) {
+    // Зупиняємо поширення події, щоб не спрацював клік на картці
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    
+    const btn = (event && event.target.closest('.quick-add-btn')) || document.querySelector(`button[onclick*="${productId}"]`);
+    if (!btn) return;
+    
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="flex items-center justify-center gap-2"><svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Додавання...</span></span>';
+    
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    fetch(`/api/cart/add/${productId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ quantity: 1 })
+    })
+    .then(response => {
+        // Перевіряємо чи потрібна авторизація
+        if (response.status === 401) {
+            return response.json().then(data => {
+                if (data.requires_login) {
+                    if (typeof showToast === 'function') {
+                        showToast('Будь ласка, увійдіть для додавання товарів до кошика', 'warning');
+                    } else {
+                        alert('Будь ласка, увійдіть для додавання товарів до кошика');
+                    }
+                    // Перенаправляємо на сторінку входу через 1 секунду
+                    setTimeout(() => {
+                        window.location.href = '{{ url_for("auth.login") }}';
+                    }, 1000);
+                }
+                throw new Error(data.message || 'Потрібна авторизація');
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            btn.innerHTML = '<span class="flex items-center justify-center gap-2"><span>✅</span><span>Додано!</span></span>';
+                    btn.classList.remove('from-green-500', 'to-emerald-600');
+            btn.classList.add('from-green-600', 'to-green-700');
+            
+            // Оновлюємо лічильник кошика в шапці
+            if (data.cart_count !== undefined) {
+                const cartLink = document.querySelector('a[href*="/cart"]');
+                if (cartLink) {
+                    let cartBadge = cartLink.querySelector('span.absolute');
+                    if (!cartBadge) {
+                        // Створюємо badge, якщо його немає
+                        cartBadge = document.createElement('span');
+                        cartBadge.className = 'absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 bg-gradient-to-r from-red-500 via-pink-500 to-yellow-400 text-white text-xs font-bold rounded-full h-5 w-5 sm:h-6 sm:w-6 flex items-center justify-center shadow-lg border-2 border-white text-[10px] sm:text-xs';
+                        cartLink.appendChild(cartBadge);
+                    }
+                    cartBadge.textContent = data.cart_count;
+                    cartBadge.style.display = 'flex';
+                }
+            }
+            
+            // Показуємо повідомлення
+            if (typeof showToast === 'function') {
+                showToast(data.message, 'success');
+            }
+            
+            // Повертаємо кнопку до нормального стану через 2 секунди
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                    btn.classList.remove('from-green-600', 'to-green-700');
+                    btn.classList.add('from-green-500', 'to-emerald-600');
+                btn.disabled = false;
+            }, 2000);
+        } else {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            if (typeof showToast === 'function') {
+                showToast(data.message || 'Помилка додавання товару', 'error');
+            } else {
+                alert(data.message || 'Помилка додавання товару');
+            }
+        }
+    })
+    .catch(error => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        console.error('Помилка додавання до кошика:', error);
+        // Не показуємо помилку, якщо це була авторизація (вже оброблено вище)
+        if (!error.message || !error.message.includes('авторизація')) {
+            if (typeof showToast === 'function') {
+                showToast('Помилка з\'єднання з сервером. Спробуйте ще раз.', 'error');
+            } else {
+                alert('Помилка з\'єднання з сервером. Спробуйте ще раз.');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}
+

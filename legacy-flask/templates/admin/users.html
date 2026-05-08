@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Управління користувачами - Адмін-панель{% endblock %}
+
+{% block head %}
+<style>
+    .users-table-scroll::-webkit-scrollbar { height: 10px; }
+    .users-table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 5px; }
+    .users-table-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 5px; }
+    .users-table-scroll::-webkit-scrollbar-thumb:hover { background: #64748b; }
+</style>
+{% endblock %}
+
+{% block main_class %}max-w-full{% endblock %}
+
+{% block content %}
+<div class="mb-4 sm:mb-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Управління користувачами</h1>
+            <p class="text-gray-600 text-sm sm:text-base">Перегляд та управління користувачами системи</p>
+        </div>
+    </div>
+
+    <!-- Пошук -->
+    <div class="bg-white p-3 sm:p-4 rounded-lg shadow-sm border border-gray-200 mb-4 sm:mb-6">
+        <form method="GET" class="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <input type="text" name="search" value="{{ search }}" placeholder="Пошук користувачів (ім'я, email, місто, заклад)..." 
+                   class="flex-1 px-3 sm:px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base">
+            <div class="flex gap-2 sm:gap-4">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base font-medium shadow-sm hover:shadow transition-all">
+                    Пошук
+                </button>
+                {% if search %}
+                    <a href="{{ url_for('admin.users') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base font-medium shadow-sm hover:shadow transition-all">
+                        Скинути
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Картки користувачів - мобільні -->
+{% if users.items %}
+<div class="block md:hidden space-y-3">
+    {% for user in users.items %}
+    <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm {% if user.is_blocked %}opacity-60{% endif %}">
+        <div class="flex justify-between items-start gap-3 mb-2">
+            <div>
+                <span class="text-xs text-gray-500">#{{ user.id }}</span>
+                <h3 class="font-semibold text-gray-900">
+                    {{ user.username }}
+                    {% if user.is_admin %}<span class="ml-1 px-1.5 py-0.5 rounded text-xs bg-purple-100 text-purple-800">Адмін</span>{% endif %}
+                </h3>
+                <p class="text-sm text-gray-600 break-all">{{ user.email }}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium {% if user.is_blocked %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %} shrink-0">
+                {% if user.is_blocked %}Блок{% else %}Актив.{% endif %}
+            </span>
+        </div>
+        {% if user.city or user.institution %}
+        <p class="text-xs text-gray-500 mb-3">{{ user.city or '' }}{% if user.city and user.institution %} · {% endif %}{{ user.institution or '' }}</p>
+        {% endif %}
+        <p class="text-xs text-gray-400 mb-3">{{ user.created_at.strftime('%d.%m.%Y') }}</p>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded text-xs font-medium">✏️ Редагувати</a>
+            <a href="{{ url_for('admin.user_orders', user_id=user.id) }}" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-medium">📦 Замовлення</a>
+            {% if not user.is_admin and user.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.toggle_user_block', user_id=user.id) }}" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="{% if user.is_blocked %}bg-green-600 hover:bg-green-700{% else %}bg-red-600 hover:bg-red-700{% endif %} text-white px-3 py-1.5 rounded text-xs font-medium">
+                    {% if user.is_blocked %}🔓 Розблокувати{% else %}🔒 Заблокувати{% endif %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Таблиця користувачів - планшет та десктоп -->
+<div class="hidden md:block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
+    <div class="overflow-x-auto users-table-scroll">
+        <table class="w-full divide-y divide-gray-200" style="min-width: 600px;">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase w-12">ID</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase min-w-[120px]">Користувач</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase min-w-[160px]">Email</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase min-w-[90px]">Місто</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase min-w-[100px] hidden lg:table-cell">Заклад</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase w-16">Статус</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-700 uppercase min-w-[85px]">Дата</th>
+                    <th class="px-3 py-3 text-right text-xs font-medium text-gray-700 uppercase whitespace-nowrap min-w-[220px]">Дії</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for user in users.items %}
+                <tr class="hover:bg-gray-50 transition-colors {% if user.is_blocked %}opacity-60{% endif %}">
+                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-900">{{ user.id }}</td>
+                    <td class="px-3 py-3">
+                        <div class="text-sm font-medium text-gray-900">
+                            {{ user.username }}
+                            {% if user.is_admin %}<span class="ml-1 px-1.5 py-0.5 rounded text-xs bg-purple-100 text-purple-800">Адмін</span>{% endif %}
+                        </div>
+                    </td>
+                    <td class="px-3 py-3 text-sm text-gray-600" title="{{ user.email }}">
+                        <span class="block truncate max-w-[200px]" title="{{ user.email }}">{{ user.email }}</span>
+                    </td>
+                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">{{ user.city or '—' }}</td>
+                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 truncate max-w-[120px] hidden lg:table-cell" title="{{ user.institution or '' }}">{{ user.institution or '—' }}</td>
+                    <td class="px-3 py-3 whitespace-nowrap">
+                        {% if user.is_blocked %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Блок</span>
+                        {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Актив.</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">{{ user.created_at.strftime('%d.%m.%Y') }}</td>
+                    <td class="px-3 py-3 text-right">
+                        <div class="flex items-center justify-end gap-2 flex-nowrap">
+                            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="inline-flex items-center bg-amber-600 hover:bg-amber-700 text-white px-2 py-1.5 rounded text-xs font-medium" title="Редагувати">
+                                <span>✏️</span><span class="ml-1">Редагувати</span>
+                            </a>
+                            <a href="{{ url_for('admin.user_orders', user_id=user.id) }}" class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-2 py-1.5 rounded text-xs font-medium" title="Замовлення">
+                                <span>📦</span><span class="ml-1">Замовлення</span>
+                            </a>
+                            {% if not user.is_admin and user.id != current_user.id %}
+                            <form method="POST" action="{{ url_for('admin.toggle_user_block', user_id=user.id) }}" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="{% if user.is_blocked %}bg-green-600 hover:bg-green-700{% else %}bg-red-600 hover:bg-red-700{% endif %} text-white px-2 py-1.5 rounded text-xs font-medium" title="{% if user.is_blocked %}Розблокувати{% else %}Заблокувати{% endif %}">
+                                    {% if user.is_blocked %}🔓 Розблокувати{% else %}🔒 Заблокувати{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+    <!-- Пагінація -->
+    {% if users.pages > 1 %}
+        <div class="mt-6 sm:mt-8 flex justify-center">
+            <nav class="flex flex-wrap gap-2 justify-center">
+                {% if users.has_prev %}
+                    <a href="{{ url_for('admin.users', page=users.prev_num, search=search) }}" 
+                       class="px-3 sm:px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors">
+                        Попередня
+                    </a>
+                {% endif %}
+                
+                {% for page_num in users.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == users.page %}
+                            <span class="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">{{ page_num }}</span>
+                        {% else %}
+                            <a href="{{ url_for('admin.users', page=page_num, search=search) }}" 
+                               class="px-3 sm:px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors">
+                                {{ page_num }}
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <span class="px-2 py-2 text-gray-400">...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if users.has_next %}
+                    <a href="{{ url_for('admin.users', page=users.next_num, search=search) }}" 
+                       class="px-3 sm:px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors">
+                        Наступна
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sm:p-8 text-center">
+        <p class="text-gray-600 text-base sm:text-lg mb-4">Користувачів не знайдено</p>
+    </div>
+{% endif %}
+{% endblock %}
+

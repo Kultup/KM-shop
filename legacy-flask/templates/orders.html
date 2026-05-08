@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Мої замовлення - Країна Мрій 🌈{% endblock %}
+
+{% block content %}
+<div class="mb-4 sm:mb-6 px-2 sm:px-0">
+    <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-purple-900 mb-4 sm:mb-6 text-center drop-shadow-lg flex items-center justify-center gap-2">
+        <span class="text-3xl sm:text-4xl">📦</span>
+        <span>Мої замовлення</span>
+        <span class="text-3xl sm:text-4xl">📋</span>
+    </h1>
+</div>
+
+{% if orders %}
+    <div class="space-y-4 sm:space-y-6 px-2 sm:px-0">
+        {% for order in orders %}
+            <div class="bg-gradient-to-br from-white via-pink-50 via-purple-50 to-indigo-50 rounded-2xl sm:rounded-3xl shadow-xl border-2 sm:border-4 border-yellow-300 p-4 sm:p-5 md:p-6 transition-all duration-300">
+                <!-- Заголовок замовлення -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-5 pb-4 sm:pb-5 border-b-2 border-purple-200">
+                    <div class="flex-1">
+                        <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-purple-900 mb-2 flex items-center gap-2">
+                            <span class="text-2xl sm:text-3xl">📦</span>
+                            <span>Замовлення #{{ order.id }}</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-purple-600 font-medium flex items-center gap-1">
+                            <span>📅</span>
+                            <span>Дата: {{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                        </p>
+                        {% if order.city or order.institution %}
+                            <div class="mt-2 space-y-1">
+                                {% if order.city %}
+                                    <p class="text-xs sm:text-sm text-purple-700 font-medium flex items-center gap-1">
+                                        <span>🏙️</span>
+                                        <span><span class="font-bold">Місто:</span> {{ order.city }}</span>
+                                    </p>
+                                {% endif %}
+                                {% if order.institution %}
+                                    <p class="text-xs sm:text-sm text-purple-700 font-medium flex items-center gap-1">
+                                        <span>🏫</span>
+                                        <span><span class="font-bold">Заклад:</span> {{ order.institution }}</span>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <span class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-lg border-2 border-white/50
+                        {% if order.status == 'completed' %}bg-gradient-to-r from-green-400 to-emerald-500 text-white
+                        {% elif order.status == 'processing' %}bg-gradient-to-r from-blue-400 to-indigo-500 text-white
+                        {% elif order.status == 'cancelled' %}bg-gradient-to-r from-red-400 to-pink-500 text-white
+                        {% else %}bg-gradient-to-r from-yellow-400 to-orange-400 text-white{% endif %}">
+                        {% if order.status == 'pending' %}⏳ Очікує
+                        {% elif order.status == 'processing' %}⚙️ Обробляється
+                        {% elif order.status == 'completed' %}✅ Завершено
+                        {% elif order.status == 'cancelled' %}❌ Скасовано
+                        {% else %}{{ order.status }}{% endif %}
+                    </span>
+                </div>
+                
+                <!-- Товари в замовленні -->
+                <div class="bg-gradient-to-r from-pink-100/50 via-purple-100/50 to-indigo-100/50 rounded-xl sm:rounded-2xl p-4 sm:p-5 border-2 border-purple-200">
+                    <h3 class="font-bold text-purple-900 mb-3 sm:mb-4 text-base sm:text-lg flex items-center gap-2">
+                        <span class="text-xl sm:text-2xl">🛍️</span>
+                        <span>Товари:</span>
+                    </h3>
+                    <ul class="space-y-2 sm:space-y-3">
+                        {% for item in order.items %}
+                            <li class="bg-white/80 rounded-lg sm:rounded-xl p-3 sm:p-4 border-2 border-purple-100 transition-colors">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-sm sm:text-base font-medium text-purple-900 flex-1">
+                                        <span class="text-lg sm:text-xl mr-2">🎁</span>
+                                        {{ item.product.name }}
+                                    </span>
+                                    <span class="bg-gradient-to-r from-pink-300 to-purple-300 text-purple-900 px-3 py-1 rounded-full text-xs sm:text-sm font-bold shadow-md border-2 border-white/50 whitespace-nowrap">
+                                        x{{ item.quantity }}
+                                    </span>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <!-- Кнопка скасування (тільки для pending) -->
+                {% if order.status == 'pending' %}
+                    <div class="mt-4 sm:mt-5 pt-4 sm:pt-5 border-t-2 border-purple-200">
+                        <form method="POST" action="{{ url_for('main.cancel_order', order_id=order.id) }}" class="cancel-order-form" data-order-id="{{ order.id }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="w-full sm:w-auto bg-gradient-to-r from-red-500 to-pink-500 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-bold text-sm sm:text-base shadow-lg transition-all">
+                                ❌ Скасувати замовлення
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="bg-gradient-to-br from-pink-200 via-purple-200 to-indigo-200 p-6 sm:p-8 md:p-10 rounded-xl sm:rounded-2xl shadow-xl border-2 sm:border-4 border-yellow-400 text-center mx-2 sm:mx-0">
+        <div class="text-6xl sm:text-8xl mb-4">📦</div>
+        <p class="text-purple-900 text-xl sm:text-2xl font-bold mb-3 sm:mb-4">У вас немає замовлень! 😔</p>
+        <p class="text-purple-700 text-base sm:text-lg mb-5 sm:mb-6">Створіть перше замовлення, щоб побачити його тут! 🎁</p>
+        <a href="{{ url_for('main.index') }}" class="inline-block bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 text-white px-6 sm:px-8 py-3 sm:py-4 rounded-xl shadow-lg transition-all font-bold text-base sm:text-lg">
+            <span class="flex items-center justify-center gap-2">
+                <span>🏠</span>
+                <span>Перейти до каталогу</span>
+                <span>✨</span>
+            </span>
+        </a>
+    </div>
+{% endif %}
+
+<script>
+    // Обробка скасування замовлення
+    document.addEventListener('DOMContentLoaded', function() {
+        const cancelForms = document.querySelectorAll('.cancel-order-form');
+        
+        cancelForms.forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const form = this;
+                const orderId = form.getAttribute('data-order-id');
+                
+                // Показуємо модальне вікно підтвердження
+                if (typeof showConfirmModal === 'function') {
+                    showConfirmModal('Ви впевнені, що хочете скасувати це замовлення?', function() {
+                        form.submit();
+                    });
+                } else {
+                    if (confirm('Ви впевнені, що хочете скасувати це замовлення?')) {
+                        form.submit();
+                    }
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
+

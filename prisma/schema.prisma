@@ -1,0 +1,123 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Category {
+  id         Int       @id @default(autoincrement())
+  name       String    @unique
+  parentId   Int?      @map("parent_id")
+  department String    @default("reception") // "workshop" | "reception" | "both"
+  createdAt  DateTime? @default(now()) @map("created_at")
+  
+  parent    Category?  @relation("CategoryToCategory", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  children  Category[] @relation("CategoryToCategory")
+  products  Product[]
+
+  @@map("categories")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  username     String     @unique
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  city         String?
+  institution  String?
+  avatarUrl    String?    @map("avatar_url")
+  isAdmin      Boolean    @default(false) @map("is_admin")
+  isBlocked    Boolean    @default(false) @map("is_blocked")
+  createdAt    DateTime?  @default(now()) @map("created_at")
+  
+  cartItems    CartItem[]
+  orders       Order[]
+
+  @@map("users")
+}
+
+model Product {
+  id          Int            @id @default(autoincrement())
+  name        String
+  description String?
+  imageUrl    String?        @map("image_url")
+  categoryId  Int?           @map("category_id")
+  isActive    Boolean        @default(true) @map("is_active")
+  department  String         @default("reception") // "workshop" | "reception" | "both"
+  createdAt   DateTime?      @default(now()) @map("created_at")
+  category    String? // Для зворотної сумісності зі старим текстовим полем категорії
+  
+  categoryObj Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  images      ProductImage[]
+
+  @@map("products")
+}
+
+model ProductImage {
+  id           Int       @id @default(autoincrement())
+  productId    Int       @map("product_id")
+  imageUrl     String    @map("image_url")
+  isPrimary    Boolean   @default(false) @map("is_primary")
+  displayOrder Int       @default(0) @map("display_order")
+  createdAt    DateTime? @default(now()) @map("created_at")
+  
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("product_images")
+}
+
+model CartItem {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  productId Int       @map("product_id")
+  quantity  Int       @default(1)
+  createdAt DateTime? @default(now()) @map("created_at")
+  
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("cart_items")
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  userId      Int         @map("user_id")
+  status      String      @default("pending") // pending, processing, completed, cancelled
+  department  String      @default("reception") // "workshop" | "reception"
+  city        String?
+  institution String?
+  createdAt   DateTime?   @default(now()) @map("created_at")
+  updatedAt   DateTime?   @default(now()) @map("updated_at")
+  
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  items       OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int     @map("order_id")
+  productId Int     @map("product_id")
+  quantity  Int
+  comment   String?
+  
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("order_items")
+}
+
+model Settings {
+  id        Int       @id @default(autoincrement())
+  key       String    @unique
+  value     String?
+  updatedAt DateTime? @default(now()) @map("updated_at")
+
+  @@map("settings")
+}
